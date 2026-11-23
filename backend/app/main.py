@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from .routers import cart, orders, reviews, messages, admin  # Ramya: marketplace
 from .database import Base, engine
 from . import models  # noqa: F401  (registers tables)
-from .routers import auth, listings
+from .routers import auth, listings, interview
 
 Base.metadata.create_all(bind=engine)
 
@@ -18,9 +18,10 @@ app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
 app.include_router(auth.router)
 app.include_router(listings.router)
+app.include_router(interview.router)
 # Next routers get added here, one line each:
 #   Ramya : cart, orders, reviews, messages, admin
-#   Friend: interview, grading, price
+#   Friend: price
 
 app.include_router(cart.router)
 app.include_router(orders.router)
