@@ -27,6 +27,15 @@ export default function ConditionReportViewer({ report, onStartNew, onCheckFairP
         </p>
       </div>
 
+      {report?.savedToListing && (
+        <div className={`alert ${report.needs_manual_review ? "alert-warning" : "alert-success"}`} style={{ marginBottom: 16 }}>
+          {report.needs_manual_review
+            ? "Saved to your listing. Confidence was low, so an admin will review it before it goes live."
+            : "Saved to your listing. Buyers now see this grade in Browse."}
+        </div>
+      )}
+      {report?.saveError && <div className="alert alert-danger" style={{ marginBottom: 16 }}>{report.saveError}</div>}
+
       {/* Inspirante 4 Stat Cards */}
       <div className="stat-cards-grid">
         <div className="stat-card">

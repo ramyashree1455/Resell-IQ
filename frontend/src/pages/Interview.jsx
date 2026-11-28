@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { api } from "../marketplace/api";
 
 const BACKEND_URL = "http://127.0.0.1:8000";
 
@@ -71,7 +72,9 @@ const CATEGORY_MAP = {
   },
 };
 
-export default function Interview({ onReportGenerated, onNavigateTab }) {
+// `listing` (optional): when the seller comes from Sell, the inspection is tied to that listing.
+// Its details are prefilled, photos are saved to it, and the grade is stored on it.
+export default function Interview({ onReportGenerated, onNavigateTab, listing = null }) {
   const [step, setStep] = useState(1);
   const [category, setCategory] = useState("smartphones");
   const [title, setTitle] = useState("");
@@ -98,6 +101,19 @@ export default function Interview({ onReportGenerated, onNavigateTab }) {
   const [chatInput, setChatInput] = useState("");
   const [chatStep, setChatStep] = useState(0); // 1: cosmetic, 2: functional, 3: repair, 4: accessories, 5: completed
   const [isAiTyping, setIsAiTyping] = useState(false);
+
+  // Prefill from the marketplace listing and jump straight to photos
+  useEffect(() => {
+    if (!listing) return;
+    if (CATEGORY_MAP[listing.category]) setCategory(listing.category);
+    setTitle(listing.title);
+    setAskingPrice(String(listing.price));
+    setUploadedPhotos({});
+    setDefectResults({});
+    setChatMessages([]);
+    setChatStep(0);
+    setStep(2);
+  }, [listing?.id]);
   const chatBottomRef = useRef(null);
 
   const initChat = (productTitle) => {
@@ -300,6 +316,13 @@ export default function Interview({ onReportGenerated, onNavigateTab }) {
           // Re-evaluate if any other slot is still invalid
           setPhotoValidationError(null);
           setHasInvalidPhoto(false);
+          // Linked listing: keep this photo on the listing too, so buyers see it (one upload only)
+          if (listing) {
+            const fd = new FormData();
+            fd.append("file", file);
+            api(`/listings/${listing.id}/images?view_type=${viewType}`, { method: "POST", form: fd })
+              .catch((err) => console.warn("Could not save photo to listing:", err));
+          }
         }
       }
     } catch (e) {
@@ -414,6 +437,40 @@ export default function Interview({ onReportGenerated, onNavigateTab }) {
       componentHealth,
     };
 
+    // Linked listing: the backend grades it and saves grade, score and status on the listing,
+    // so the certificate shows exactly what buyers will see.
+    if (listing) {
+      try {
+        const saved = await api(`/interview/${listing.id}/submit`, {
+          method: "POST",
+          body: {
+            answers: {
+              cosmetic_condition: cosmeticCondition,
+              functional_status: functionalStatus,
+              visible_damage: visibleDamage,
+              repair_history: repairHistory,
+              accessories,
+              repair_notes: repairNotes,
+            },
+            defects: allDefects,
+            transcript: chatMessages.map((m) => `${m.sender || m.role || ""}: ${m.text || m.content || ""}`).join("\n"),
+          },
+        });
+        Object.assign(reportData, {
+          score: saved.score,
+          grade: saved.grade,
+          confidence: saved.confidence,
+          needs_manual_review: saved.needs_manual_review,
+          contradictions: saved.contradictions?.length ? saved.contradictions : contradictions,
+          reasons: saved.reasons,
+          listingId: listing.id,
+          savedToListing: true,
+        });
+      } catch (err) {
+        reportData.saveError = `Graded, but could not save to your listing: ${err.message}`;
+      }
+    }
+
     onReportGenerated(reportData);
     onNavigateTab("report");
   };
@@ -488,6 +545,12 @@ export default function Interview({ onReportGenerated, onNavigateTab }) {
       </div>
 
       {/* Progress Stepper */}
+      {listing && (
+        <div className="alert alert-info" style={{ marginBottom: 16 }}>
+          Inspecting your listing <strong>{listing.title}</strong> (₹{Number(listing.price).toLocaleString("en-IN")}).
+          Photos you upload here are added to the listing, and the grade is saved to it automatically.
+        </div>
+      )}
       <div className="stepper">
         <div className={`step-item ${step === 1 ? "active" : step > 1 ? "completed" : ""}`}>
           <div className="step-circle">1</div>

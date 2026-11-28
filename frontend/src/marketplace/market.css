@@ -24,3 +24,10 @@
 @media (max-width: 900px) {
   .mk-filters, .mk-two, .mk-chat { grid-template-columns: 1fr; }
 }
+
+/* divider between marketplace and AI tabs in the main navbar */
+.nav-divider { width: 1px; align-self: stretch; margin: 6px 4px; background: var(--border); }
+.navbar { gap: 12px; }
+.navbar .nav-tabs { flex-wrap: nowrap; overflow-x: auto; }
+.navbar .nav-tab { padding: 8px 11px; white-space: nowrap; }
+.navbar .btn, .navbar .theme-toggle-btn, .navbar .brand-badge, .mk-nowrap { white-space: nowrap; }

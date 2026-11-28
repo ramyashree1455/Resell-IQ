@@ -111,3 +111,17 @@ def test_razorpay_signature_check(monkeypatch):
     sig = hmac.new(b"sek", b"order_1|pay_1", hashlib.sha256).hexdigest()
     assert r.verify_signature("order_1", "pay_1", sig)
     assert not r.verify_signature("order_1", "pay_1", "fake")
+
+
+def test_my_listings_includes_review():
+    seller = _login("mine_seller@x.com", "seller")
+    a = _new_listing(seller, "Camera", 9000)
+    b = _new_listing(seller, "Tablet", 12000)
+    db = SessionLocal()
+    from app.models import Listing
+    db.get(Listing, b).status = "review"
+    db.commit()
+    db.close()
+    mine = [l["id"] for l in client.get("/listings/mine", headers=seller).json()]
+    assert mine == [b, a]                                   # newest first, includes 'review'
+    assert b not in [l["id"] for l in client.get("/listings?limit=100").json()]  # public search hides it

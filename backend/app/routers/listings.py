@@ -54,6 +54,14 @@ def search_listings(
     return query.order_by(Listing.created_at.desc()).offset(skip).limit(limit).all()
 
 
+@router.get("/mine", response_model=List[ListingOut])
+def my_listings(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """The seller's own listings in every state except removed (incl. 'review'), newest first."""
+    return (db.query(Listing)
+              .filter(Listing.seller_id == user.id, Listing.status != "removed")
+              .order_by(Listing.id.desc()).all())
+
+
 @router.get("/{listing_id}", response_model=ListingOut)
 def get_listing(listing_id: int, db: Session = Depends(get_db)):
     listing = db.get(Listing, listing_id)
