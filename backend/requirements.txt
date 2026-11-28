@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+pydantic[email]
+email-validator
+pyjwt
+bcrypt
+python-multipart
+httpx
+pytest
+razorpay
+python-dotenv
+pillow
